@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Digital Menu — Order From Your Table</title>
+  <style>
+    :root {
+      --bg: #f8f9fb;
+      --card: #ffffff;
+      --text: #111827;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --accent: #ea580c;
+      --green: #16a34a;
+      --red: #dc2626;
+      --radius: 16px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 95px; }
+
+    /* TABLE PICKER */
+    #table-screen {
+      min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 24px 16px; background: linear-gradient(180deg, #ffffff 0%, #fff7ed 100%);
+    }
+    .brand-badge {
+      background: #ffedd5; color: var(--accent); font-size: 12px; font-weight: 700;
+      padding: 6px 14px; border-radius: 999px; letter-spacing: 0.5px; margin-bottom: 12px; text-transform: uppercase;
+    }
+    .welcome-title { font-size: 28px; font-weight: 800; text-align: center; margin-bottom: 6px; }
+    .welcome-sub { font-size: 14px; color: var(--muted); text-align: center; margin-bottom: 28px; max-width: 320px; }
+    .table-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; width: 100%; max-width: 380px; }
+    .table-btn {
+      background: var(--card); border: 1.5px solid var(--border); border-radius: 16px;
+      padding: 18px 10px; cursor: pointer; transition: 0.2s;
+      display: flex; flex-direction: column; align-items: center; gap: 4px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+    }
+    .table-btn:hover, .table-btn:active { border-color: var(--accent); background: #fff7ed; transform: translateY(-2px); }
+    .table-btn span { font-size: 11px; color: var(--muted); font-weight: 600; text-transform: uppercase; }
+    .table-btn strong { font-size: 22px; color: var(--text); }
+
+    /* MENU SCREEN */
+    #menu-screen { display: none; max-width: 680px; margin: 0 auto; }
+    header {
+      position: sticky; top: 0; z-index: 20; background: rgba(255,255,255,0.95);
+      backdrop-filter: blur(10px); border-bottom: 1px solid var(--border);
+      padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    }
+    .hdr-left h1 { font-size: 18px; font-weight: 800; }
+    .table-pill {
+      display: inline-flex; align-items: center; gap: 6px; margin-top: 4px;
+      background: #fff7ed; color: var(--accent); border: 1px solid #fed7aa;
+      font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; cursor: pointer;
+    }
+    .hdr-actions { display: flex; gap: 8px; }
+    .icon-btn {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 12px;
+      padding: 8px 12px; font-size: 12px; font-weight: 700; cursor: pointer; color: var(--text);
+    }
+    .icon-btn.primary { background: var(--text); color: #fff; border-color: var(--text); }
+
+    .filters-wrap { padding: 14px 16px 6px; display: flex; flex-direction: column; gap: 10px; }
+    .cat-row { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+    .cat-row::-webkit-scrollbar { display: none; }
+    .cat-pill {
+      white-space: nowrap; background: var(--card); border: 1px solid var(--border);
+      padding: 8px 14px; border-radius: 999px; font-size: 13px; font-weight: 600; cursor: pointer; color: var(--muted);
+    }
+    .cat-pill.active { background: var(--text); color: #fff; border-color: var(--text); }
+    .veg-toggle { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--muted); }
+    .veg-toggle input { width: 18px; height: 18px; accent-color: var(--green); }
+
+    .menu-list { padding: 10px 16px; display: flex; flex-direction: column; gap: 12px; }
+    .dish-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 14px; display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    }
+    .dish-info { flex: 1; }
+    .veg-dot {
+      display: inline-block; width: 12px; height: 12px; border-radius: 3px;
+      border: 1.5px solid var(--green); position: relative; margin-right: 6px; vertical-align: middle;
+    }
+    .veg-dot::after { content: ""; position: absolute; inset: 2px; border-radius: 50%; background: var(--green); }
+    .veg-dot.nonveg { border-color: var(--red); }
+    .veg-dot.nonveg::after { background: var(--red); }
+    .dish-name { font-size: 15px; font-weight: 700; }
+    .dish-desc { font-size: 12px; color: var(--muted); margin: 4px 0 8px; line-height: 1.4; }
+    .dish-price { font-size: 15px; font-weight: 800; }
+
+    .add-btn {
+      background: #fff7ed; color: var(--accent); border: 1.5px solid #fdba74;
+      border-radius: 12px; padding: 8px 18px; font-size: 13px; font-weight: 800; cursor: pointer;
+    }
+    .qty-box {
+      display: flex; align-items: center; gap: 10px; background: var(--accent); color: #fff;
+      border-radius: 12px; padding: 6px 10px; font-weight: 800; font-size: 14px;
+    }
+    .qty-box button { background: none; border: none; color: #fff; font-size: 18px; font-weight: 800; cursor: pointer; padding: 0 4px; }
+
+    .cart-bar {
+      position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
+      width: calc(100% - 32px); max-width: 648px; background: var(--text); color: #fff;
+      border-radius: 16px; padding: 14px 18px; display: none; justify-content: space-between;
+      align-items: center; box-shadow: 0 12px 30px rgba(0,0,0,0.22); z-index: 30; cursor: pointer;
+    }
+    .cart-bar strong { font-size: 15px; }
+    .cart-bar span { font-size: 12px; color: #d1d5db; display: block; }
+    .cart-cta { background: var(--accent); color: #fff; padding: 8px 14px; border-radius: 10px; font-size: 13px; font-weight: 700; }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 50;
+      display: none; align-items: flex-end; justify-content: center;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-sheet {
+      background: var(--card); width: 100%; max-width: 640px; max-height: 88vh; overflow-y: auto;
+      border-radius: 22px 22px 0 0; padding: 20px 18px 28px;
+    }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .modal-head h2 { font-size: 18px; font-weight: 800; }
+    .close-btn { background: var(--bg); border: none; width: 32px; height: 32px; border-radius: 50%; font-size: 18px; cursor: pointer; }
+
+    .cart-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); }
+    textarea, input[type="number"] {
+      width: 100%; padding: 12px; border: 1.5px solid var(--border); border-radius: 12px; font-size: 14px; outline: none; margin-top: 6px;
+    }
+    .full-btn {
+      width: 100%; background: var(--accent); color: #fff; border: none; border-radius: 14px;
+      padding: 14px; font-size: 15px; font-weight: 800; cursor: pointer; margin-top: 12px;
+    }
+    .full-btn.secondary { background: var(--text); }
+    .full-btn.green { background: var(--green); }
+    .full-btn.outline { background: #fff; color: var(--text); border: 1.5px solid var(--border); }
+
+    .order-box { background: var(--bg); border: 1px solid var(--border); border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+    .status-tag { display: inline-block; font-size: 11px; font-weight: 800; padding: 4px 10px; border-radius: 999px; text-transform: uppercase; }
+    .st-pending { background: #fef3c7; color: #92400e; }
+    .st-preparing { background: #dbeafe; color: #1e40af; }
+    .st-ready { background: #dcfce7; color: #166534; }
+    .st-served { background: #e5e7eb; color: #374151; }
+
+    .stars { display: flex; gap: 8px; justify-content: center; margin: 14px 0; }
+    .star-btn { font-size: 32px; background: none; border: none; cursor: pointer; opacity: 0.3; transition: 0.15s; }
+    .star-btn.active { opacity: 1; transform: scale(1.1); }
+
+    .toast {
+      position: fixed; top: 18px; left: 50%; transform: translateX(-50%);
+      background: #111827; color: #fff; padding: 10px 18px; border-radius: 999px;
+      font-size: 13px; font-weight: 600; z-index: 100; display: none; box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+    }
+  </style>
+</head>
+<body>
+
+  <div id="toast" class="toast"></div>
+
+  <!-- STEP 1: TABLE PICKER -->
+  <section id="table-screen">
+    <div class="brand-badge">QR Digital Ordering</div>
+    <h1 class="welcome-title" id="welcome-brand">Spice & Soul Kitchen</h1>
+    <p class="welcome-sub">Select your table number below to view the menu and send your order directly to the kitchen.</p>
+    <div class="table-grid" id="table-grid"></div>
+  </section>
+
+  <!-- STEP 2: MENU SCREEN -->
+  <section id="menu-screen">
+    <header>
+      <div class="hdr-left">
+        <h1 id="hdr-brand">Spice & Soul Kitchen</h1>
+        <div class="table-pill" onclick="changeTable()">
+          Table <span id="active-table-num">-</span> &middot; Change
+        </div>
+      </div>
+      <div class="hdr-actions">
+        <button class="icon-btn" onclick="callWaiter()">Waiter</button>
+        <button class="icon-btn primary" onclick="openOrdersModal()">My Bill (<span id="active-order-count">0</span>)</button>
+      </div>
+    </header>
+
+    <div class="filters-wrap">
+      <div class="cat-row" id="cat-row"></div>
+      <label class="veg-toggle">
+        <input type="checkbox" id="veg-only" onchange="renderMenu()" /> Pure Veg Only
+      </label>
+    </div>
+
+    <div class="menu-list" id="menu-list"></div>
+  </section>
+
+  <!-- CART BAR -->
+  <div class="cart-bar" id="cart-bar" onclick="openCartModal()">
+    <div>
+      <strong id="cart-bar-total">₹0</strong>
+      <span id="cart-bar-count">0 items selected</span>
+    </div>
+    <div class="cart-cta">View Cart &rarr;</div>
+  </div>
+
+  <!-- CART MODAL -->
+  <div class="modal-backdrop" id="cart-modal">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h2>Your Order (Table <span id="cart-table-num"></span>)</h2>
+        <button class="close-btn" onclick="closeModal('cart-modal')">&times;</button>
+      </div>
+      <div id="cart-items-list"></div>
+      <div style="margin-top: 14px;">
+        <label style="font-size: 13px; font-weight: 700;">Special Cooking Instructions (Optional)</label>
+        <textarea id="order-note" rows="2" placeholder="e.g. No onions, less spicy, extra chutney..."></textarea>
+      </div>
+      <div style="display:flex; justify-content:space-between; margin-top:14px; font-size:16px; font-weight:800;">
+        <span>Total Payable</span>
+        <span id="cart-modal-total">₹0</span>
+      </div>
+      <button class="full-btn" onclick="placeOrder()">Send Order to Kitchen</button>
+      <button class="full-btn green" onclick="placeOrderAndWhatsApp()">Send to Kitchen + WhatsApp Slip</button>
+    </div>
+  </div>
+
+  <!-- LIVE ORDERS & BILL MODAL -->
+  <div class="modal-backdrop" id="orders-modal">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h2>Table <span id="bill-table-num"></span> — Live Orders & Bill</h2>
+        <button class="close-btn" onclick="closeModal('orders-modal')">&times;</button>
+      </div>
+      <div id="live-orders-list"></div>
+
+      <div id="bill-section" style="display:none; border-top:1px solid var(--border); padding-top:14px; margin-top:10px;">
+        <div style="display:flex; justify-content:space-between; font-size:17px; font-weight:800; margin-bottom:10px;">
+          <span>Grand Total</span>
+          <span id="bill-grand-total">₹0</span>
+        </div>
+
+        <div style="background:#f3f4f6; padding:12px; border-radius:12px; margin-bottom:12px;">
+          <label style="font-size:12px; font-weight:700; color:var(--muted);">Split Bill Among Friends</label>
+          <div style="display:flex; align-items:center; gap:10px; margin-top:6px;">
+            <input type="number" id="split-people" min="1" value="1" oninput="updateSplit()" style="width:80px; margin:0; padding:8px;" />
+            <span style="font-size:14px; font-weight:700;">Per person: <span id="split-amount">₹0</span></span>
+          </div>
+        </div>
+
+        <button class="full-btn green" onclick="payViaUPI()">Pay via UPI (GPay / PhonePe / Paytm)</button>
+        <button class="full-btn outline" onclick="shareWhatsAppReceipt()">Get Receipt on WhatsApp</button>
+
+        <!-- SMART FEEDBACK -->
+        <div style="margin-top:20px; border-top:1px solid var(--border); padding-top:16px; text-align:center;">
+          <h3 style="font-size:15px; font-weight:800;">How was your experience?</h3>
+          <div class="stars" id="star-row">
+            <button class="star-btn" onclick="selectStar(1)">&#9733;</button>
+            <button class="star-btn" onclick="selectStar(2)">&#9733;</button>
+            <button class="star-btn" onclick="selectStar(3)">&#9733;</button>
+            <button class="star-btn" onclick="selectStar(4)">&#9733;</button>
+            <button class="star-btn" onclick="selectStar(5)">&#9733;</button>
+          </div>
+          <div id="private-fb-box" style="display:none; text-align:left;">
+            <p style="font-size:12px; color:var(--muted); margin-bottom:4px;">We are sorry! Tell the owner directly:</p>
+            <textarea id="fb-text" rows="2" placeholder="Write your feedback..."></textarea>
+            <button class="full-btn secondary" onclick="submitPrivateFeedback()">Send Privately to Owner</button>
+          </div>
+          <div id="google-fb-box" style="display:none;">
+            <p style="font-size:13px; color:var(--green); font-weight:700; margin-bottom:8px;">Thank you! Would you share your love on Google?</p>
+            <a id="google-review-btn" href="#" target="_blank" style="display:block; text-decoration:none;">
+              <button class="full-btn">Leave a Google Review</button>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DEFAULT_SETTINGS = {
+      restaurantName: "Spice & Soul Kitchen",
+      upiId: "restaurant@oksbi",
+      whatsappNumber: "",
+      googleReviewUrl: "https://www.google.com/maps",
+      tablesCount: 12,
+      ownerPin: "1234"
+    };
+
+    const DEFAULT_MENU = [
+      { id: "m1", name: "Paneer Tikka", price: 220, category: "Starters", veg: true, desc: "Char-grilled cottage cheese with mint chutney", available: true },
+      { id: "m2", name: "Crispy Chilli Baby Corn", price: 190, category: "Starters", veg: true, desc: "Wok-tossed baby corn in spicy garlic sauce", available: true },
+      { id: "m3", name: "Chicken Tandoori (Half)", price: 280, category: "Starters", veg: false, desc: "Smoky clay-oven roasted spiced chicken", available: true },
+      { id: "m4", name: "Kolkata Chicken Biryani", price: 260, category: "Main Course", veg: false, desc: "Fragrant basmati rice with tender chicken & aloo", available: true },
+      { id: "m5", name: "Paneer Butter Masala", price: 240, category: "Main Course", veg: true, desc: "Rich creamy tomato gravy with soft paneer cubes", available: true },
+      { id: "m6", name: "Garlic Butter Naan", price: 65, category: "Main Course", veg: true, desc: "Soft tandoor bread brushed with garlic butter", available: true },
+      { id: "m7", name: "Fresh Lime Soda", price: 70, category: "Drinks", veg: true, desc: "Chilled sweet & salted sparkling lime cooler", available: true },
+      { id: "m8", name: "Cold Coffee", price: 110, category: "Drinks", veg: true, desc: "Creamy iced espresso topped with cocoa", available: true },
+      { id: "m9", name: "Hot Gulab Jamun (2 pcs)", price: 90, category: "Desserts", veg: true, desc: "Soft khoya dumplings soaked in cardamom syrup", available: true }
+    ];
+
+    const syncChannel = ("BroadcastChannel" in window) ? new BroadcastChannel("sr_live_sync") : null;
+    function broadcastChange() {
+      if (syncChannel) syncChannel.postMessage({ type: "update", ts: Date.now() });
+    }
+
+    function getStore(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (e) { return fallback; }
+    }
+    function setStore(key, val) {
+      localStorage.setItem(key, JSON.stringify(val));
+      broadcastChange();
+    }
+
+    if (!localStorage.getItem("sr_settings")) setStore("sr_settings", DEFAULT_SETTINGS);
+    if (!localStorage.getItem("sr_menu")) setStore("sr_menu", DEFAULT_MENU);
+
+    let settings = getStore("sr_settings", DEFAULT_SETTINGS);
+    let menuData = getStore("sr_menu", DEFAULT_MENU);
+    let cart = {};
+    let selectedTable = null;
+    let activeCategory = "All";
+    let selectedRating = 0;
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.style.display = "block";
+      setTimeout(() => (t.style.display = "none"), 2600);
+    }
+    function openModal(id) { document.getElementById(id).classList.add("open"); }
+    function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+
+    function renderTableButtons() {
+      settings = getStore("sr_settings", DEFAULT_SETTINGS);
+      document.getElementById("welcome-brand").textContent = settings.restaurantName;
+      document.getElementById("hdr-brand").textContent = settings.restaurantName;
+      const grid = document.getElementById("table-grid");
+      const count = Number(settings.tablesCount) || 12;
+      grid.innerHTML = "";
+      for (let i = 1; i <= count; i++) {
+        const btn = document.createElement("button");
+        btn.className = "table-btn";
+        btn.innerHTML = `<span>Table</span><strong>${i}</strong>`;
+        btn.onclick = () => selectTable(i);
+        grid.appendChild(btn);
+      }
+    }
+
+    function selectTable(num) {
+      selectedTable = num;
+      document.getElementById("table-screen").style.display = "none";
+      document.getElementById("menu-screen").style.display = "block";
+      document.getElementById("active-table-num").textContent = num;
+      document.getElementById("cart-table-num").textContent = num;
+      document.getElementById("bill-table-num").textContent = num;
+      refreshAll();
+      window.scrollTo(0, 0);
+    }
+
+    function changeTable() {
+      document.getElementById("menu-screen").style.display = "none";
+      document.getElementById("table-screen").style.display = "flex";
+    }
+
+    function renderCategories() {
+      const cats = ["All", ...new Set(menuData.filter(i => i.available !== false).map(i => i.category))];
+      document.getElementById("cat-row").innerHTML = cats.map(c =>
+        `<button class="cat-pill ${c === activeCategory ? 'active' : ''}" onclick="setCat('${c}')">${c}</button>`
+      ).join("");
+    }
+
+    function setCat(c) {
+      activeCategory = c;
+      renderCategories();
+      renderMenu();
+    }
+
+    function renderMenu() {
+      const vegOnly = document.getElementById("veg-only").checked;
+      const list = document.getElementById("menu-list");
+      const items = menuData.filter(item => {
+        if (item.available === false) return false;
+        if (activeCategory !== "All" && item.category !== activeCategory) return false;
+        if (vegOnly && !item.veg) return false;
+        return true;
+      });
+
+      if (!items.length) {
+        list.innerHTML = `<p style="text-align:center; color:var(--muted); padding:32px;">No dishes available right now.</p>`;
+        return;
+      }
+
+      list.innerHTML = items.map(item => {
+        const qty = cart[item.id] || 0;
+        const actionHtml = qty === 0
+          ? `<button class="add-btn" onclick="updateCart('${item.id}', 1)">+ ADD</button>`
+          : `<div class="qty-box">
+               <button onclick="updateCart('${item.id}', -1)">-</button>
+               <span>${qty}</span>
+               <button onclick="updateCart('${item.id}', 1)">+</button>
+             </div>`;
+        return `
+          <div class="dish-card">
+            <div class="dish-info">
+              <div><span class="veg-dot ${item.veg ? '' : 'nonveg'}"></span><span class="dish-name">${item.name}</span></div>
+              <div class="dish-desc">${item.desc || ""}</div>
+              <div class="dish-price">₹${item.price}</div>
+            </div>
+            <div>${actionHtml}</div>
+          </div>`;
+      }).join("");
+    }
+
+    function updateCart(id, delta) {
+      const next = (cart[id] || 0) + delta;
+      if (next <= 0) delete cart[id];
+      else cart[id] = next;
+      renderMenu();
+      updateCartBar();
+    }
+
+    function getCartSummary() {
+      let total = 0, count = 0, items = [];
+      for (const [id, qty] of Object.entries(cart)) {
+        const dish = menuData.find(d => d.id === id);
+        if (dish && dish.available !== false) {
+          total += dish.price * qty;
+          count += qty;
+          items.push({ id, name: dish.name, price: dish.price, qty });
+        }
+      }
+      return { total, count, items };
+    }
+
+    function updateCartBar() {
+      const { total, count } = getCartSummary();
+      const bar = document.getElementById("cart-bar");
+      if (count > 0) {
+        bar.style.display = "flex";
+        document.getElementById("cart-bar-total").textContent = "₹" + total;
+        document.getElementById("cart-bar-count").textContent = `${count} item${count > 1 ? 's' : ''} selected`;
+      } else {
+        bar.style.display = "none";
+      }
+    }
+
+    function openCartModal() {
+      const { total, items } = getCartSummary();
+      document.getElementById("cart-items-list").innerHTML = items.map(i => `
+        <div class="cart-item">
+          <div><strong>${i.qty}x ${i.name}</strong></div>
+          <div>₹${i.price * i.qty}</div>
+        </div>
+      `).join("");
+      document.getElementById("cart-modal-total").textContent = "₹" + total;
+      openModal("cart-modal");
+    }
+
+    function placeOrder(openWA = false) {
+      const { total, items } = getCartSummary();
+      if (!items.length) return;
+      const note = document.getElementById("order-note").value.trim();
+
+      const orders = getStore("sr_orders", []);
+      orders.push({
+        id: "ord_" + Date.now(),
+        table: selectedTable,
+        items,
+        note,
+        total,
+        status: "pending",
+        paid: false,
+        timestamp: Date.now()
+      });
+      setStore("sr_orders", orders);
+
+      if (openWA) {
+        const lines = [
+          `*NEW ORDER — ${settings.restaurantName}*`,
+          `Table: *${selectedTable}*`,
+          `----------------`,
+          ...items.map(i => `${i.qty}x ${i.name} - ₹${i.price * i.qty}`),
+          note ? `Note: _${note}_` : ``,
+          `----------------`,
+          `*Total: ₹${total}*`
+        ].filter(Boolean);
+        const phone = (settings.whatsappNumber || "").replace(/\D/g, "");
+        const waUrl = phone
+          ? `https://wa.me/${phone}?text=${encodeURIComponent(lines.join("\n"))}`
+          : `https://wa.me/?text=${encodeURIComponent(lines.join("\n"))}`;
+        window.open(waUrl, "_blank");
+      }
+
+      cart = {};
+      document.getElementById("order-note").value = "";
+      closeModal("cart-modal");
+      refreshAll();
+      showToast("Order sent to Kitchen!");
+      openOrdersModal();
+    }
+
+    function placeOrderAndWhatsApp() {
+      placeOrder(true);
+    }
+
+    function callWaiter() {
+      const alerts = getStore("sr_alerts", []);
+      alerts.push({
+        id: "al_" + Date.now(),
+        table: selectedTable,
+        resolved: false,
+        timestamp: Date.now()
+      });
+      setStore("sr_alerts", alerts);
+      showToast(`Waiter alerted for Table ${selectedTable}!`);
+    }
+
+    function getActiveTableOrders() {
+      if (!selectedTable) return [];
+      const cutoff = Date.now() - 6 * 60 * 60 * 1000;
+      return getStore("sr_orders", [])
+        .filter(o => o.table === selectedTable && o.timestamp > cutoff && !o.paid)
+        .sort((a, b) => b.timestamp - a.timestamp);
+    }
+
+    function renderLiveOrders() {
+      const tableOrders = getActiveTableOrders();
+      document.getElementById("active-order-count").textContent = tableOrders.length;
+      const box = document.getElementById("live-orders-list");
+      const billSec = document.getElementById("bill-section");
+
+      if (!tableOrders.length) {
+        box.innerHTML = `<p style="text-align:center; color:var(--muted); padding:24px;">No active orders on Table ${selectedTable} yet.</p>`;
+        billSec.style.display = "none";
+        return;
+      }
+
+      let grandTotal = 0;
+      box.innerHTML = tableOrders.map(o => {
+        grandTotal += Number(o.total) || 0;
+        const statusMap = {
+          pending: ["Order Received", "st-pending"],
+          preparing: ["Chef is Cooking", "st-preparing"],
+          ready: ["Ready to Serve!", "st-ready"],
+          served: ["Served", "st-served"]
+        };
+        const [label, cls] = statusMap[o.status] || ["Pending", "st-pending"];
+        return `
+          <div class="order-box">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+              <span class="status-tag ${cls}">${label}</span>
+              <strong style="font-size:14px;">₹${o.total}</strong>
+            </div>
+            <div style="font-size:13px; line-height:1.6;">
+              ${o.items.map(i => `${i.qty}x ${i.name}`).join("<br>")}
+            </div>
+            ${o.note ? `<div style="font-size:12px; color:var(--accent); margin-top:6px;">Note: ${o.note}</div>` : ""}
+          </div>`;
+      }).join("");
+
+      billSec.style.display = "block";
+      document.getElementById("bill-grand-total").textContent = "₹" + grandTotal;
+      document.getElementById("bill-grand-total").dataset.amount = grandTotal;
+      updateSplit();
+    }
+
+    function updateSplit() {
+      const total = Number(document.getElementById("bill-grand-total").dataset.amount) || 0;
+      const people = Math.max(1, Number(document.getElementById("split-people").value) || 1);
+      document.getElementById("split-amount").textContent = "₹" + Math.ceil(total / people);
+    }
+
+    function openOrdersModal() {
+      renderLiveOrders();
+      openModal("orders-modal");
+    }
+
+    function payViaUPI() {
+      const amount = Number(document.getElementById("bill-grand-total").dataset.amount) || 0;
+      window.location.href = `upi://pay?pa=${encodeURIComponent(settings.upiId)}&pn=${encodeURIComponent(settings.restaurantName)}&am=${amount}&cu=INR&tn=${encodeURIComponent("Table " + selectedTable + " Bill")}`;
+    }
+
+    function shareWhatsAppReceipt() {
+      const tableOrders = getActiveTableOrders();
+      const amount = document.getElementById("bill-grand-total").dataset.amount || 0;
+      let lines = [`*${settings.restaurantName}*`, `Table: ${selectedTable}`, `----------------`];
+      tableOrders.forEach(o => o.items.forEach(i => lines.push(`${i.qty}x ${i.name} - ₹${i.price * i.qty}`)));
+      lines.push(`----------------`, `*Total Bill: ₹${amount}*`, `Thank you for dining with us!`);
+      window.open(`https://wa.me/?text=${encodeURIComponent(lines.join("\n"))}`, "_blank");
+    }
+
+    function selectStar(n) {
+      selectedRating = n;
+      document.querySelectorAll(".star-btn").forEach((b, idx) => b.classList.toggle("active", idx < n));
+      if (n >= 4) {
+        document.getElementById("private-fb-box").style.display = "none";
+        document.getElementById("google-fb-box").style.display = "block";
+        document.getElementById("google-review-btn").href = settings.googleReviewUrl || "https://www.google.com/maps";
+      } else {
+        document.getElementById("google-fb-box").style.display = "none";
+        document.getElementById("private-fb-box").style.display = "block";
+      }
+    }
+
+    function submitPrivateFeedback() {
+      const comment = document.getElementById("fb-text").value.trim();
+      if (!comment) return showToast("Please write a short message");
+      const fb = getStore("sr_feedback", []);
+      fb.push({ id: "fb_" + Date.now(), table: selectedTable, rating: selectedRating, comment, timestamp: Date.now() });
+      setStore("sr_feedback", fb);
+      document.getElementById("fb-text").value = "";
+      document.getElementById("private-fb-box").innerHTML = `<p style="color:var(--green); font-weight:700; font-size:13px;">Feedback sent directly to the Owner. Thank you!</p>`;
+    }
+
+    function refreshAll() {
+      settings = getStore("sr_settings", DEFAULT_SETTINGS);
+      menuData = getStore("sr_menu", DEFAULT_MENU);
+      renderTableButtons();
+      renderCategories();
+      renderMenu();
+      updateCartBar();
+      renderLiveOrders();
+    }
+
+    window.addEventListener("storage", refreshAll);
+    if (syncChannel) syncChannel.onmessage = refreshAll;
+    refreshAll();
+  </script>
+</body>
+</html>
